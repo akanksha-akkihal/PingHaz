@@ -355,7 +355,7 @@ Both of us contributed equally to the project, and we request that the total cre
  
 <figure id="fig-results-4-25"><img src="images/longlist_u50_t2k_memory_stall0.png" alt="U50 Long HML T2k memory" style="width:100%"><figcaption><b>Figure 23.</b> U50 Long HML T2k memory comparisons</figcaption></figure>
 
-<figure id="fig-results-4-25"><img src="images/longlist_u50_t2k_throughput_stall0.png" alt="U50 Long HML T2k memory" style="width:100%"><figcaption><b>Figure 23.</b> U50 Long HML T2k throughput comparisons</figcaption></figure>
+<figure id="fig-results-4-25"><img src="images/longlist_u50_t2k_throughput_stall0.png" alt="U50 Long HML T2k memory" style="width:60%"><figcaption><b>Figure 23.</b> U50 Long HML T2k throughput comparisons</figcaption></figure>
  
 ### Read-Heavy, longer list and smaller threshold workload
  
