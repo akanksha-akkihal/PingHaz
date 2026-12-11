@@ -311,14 +311,14 @@ Both of us contributed equally to the project, and we request that the total cre
  
 ### Update-Mix Hash Set (large key space and many buckets)
  
-<figure id="fig-results-4-9"><img src="images/hmht_u50_latency_stall0.png" alt="U50 HMHT latency" style="width:100%"><figcaption><b>Figure 13.</b> U50 HMHT latency comparisons</figcaption></figure>
+<figure id="fig-results-4-9"><img src="images/hmht_u50_Latency_stall0.png" alt="U50 HMHT latency" style="width:100%"><figcaption><b>Figure 13.</b> U50 HMHT latency comparisons</figcaption></figure>
  
-<figure id="fig-results-4-10"><img src="images/hmht_u50_memory_stall0.png" alt="U50 HMHT memory" style="width:100%"><figcaption><b>Figure 14.</b> U50 HMHT memory comparisons</figcaption></figure>
+<figure id="fig-results-4-10"><img src="images/hmht_u50_Memory_stall0.png" alt="U50 HMHT memory" style="width:100%"><figcaption><b>Figure 14.</b> U50 HMHT memory comparisons</figcaption></figure>
  
 <figure id="fig-results-4-13">
 <div class="subfigs">
-<figure id="fig-results-4-11"><img src="images/hmht_u50_reclamation_stall0.png" alt="Reclamation comparisons"><figcaption>(a) Reclamation comparisons</figcaption></figure>
-<figure id="fig-results-4-12"><img src="images/hmht_u50_throughput_stall0.png" alt="Throughput comparisons"><figcaption>(b) Throughput comparisons</figcaption></figure>
+<figure id="fig-results-4-11"><img src="images/hmht_u50_Reclamation_stall0.png" alt="Reclamation comparisons"><figcaption>(a) Reclamation comparisons</figcaption></figure>
+<figure id="fig-results-4-12"><img src="images/hmht_u50_Throughput_stall0.png" alt="Throughput comparisons"><figcaption>(b) Throughput comparisons</figcaption></figure>
 </div>
 <figcaption><b>Figure 15.</b> U50 HMHT reclamation and throughput comparisons</figcaption>
 </figure>
@@ -354,14 +354,8 @@ Both of us contributed equally to the project, and we request that the total cre
 <figure id="fig-results-4-24"><img src="images/longlist_u50_t2k_latency_stall0.png" alt="U50 Long HML T2k latency" style="width:100%"><figcaption><b>Figure 22.</b> U50 Long HML T2k latency comparisons</figcaption></figure>
  
 <figure id="fig-results-4-25"><img src="images/longlist_u50_t2k_memory_stall0.png" alt="U50 Long HML T2k memory" style="width:100%"><figcaption><b>Figure 23.</b> U50 Long HML T2k memory comparisons</figcaption></figure>
- 
-<figure id="fig-results-4-28">
-<div class="subfigs">
-<figure id="fig-results-4-26"><img src="images/longlist_u50_t2k_reclamation_stall0.png" alt="Reclamation comparisons"><figcaption>(a) Reclamation comparisons</figcaption></figure>
-<figure id="fig-results-4-27"><img src="images/longlist_u50_t2k_throughput_stall0.png" alt="Throughput comparisons"><figcaption>(b) Throughput comparisons</figcaption></figure>
-</div>
-<figcaption><b>Figure 24.</b> U50 Long HML T2k reclamation and throughput comparisons</figcaption>
-</figure>
+
+<figure id="fig-results-4-25"><img src="images/longlist_u50_t2k_throughput_stall0.png" alt="U50 Long HML T2k memory" style="width:100%"><figcaption><b>Figure 23.</b> U50 Long HML T2k throughput comparisons</figcaption></figure>
  
 ### Read-Heavy, longer list and smaller threshold workload
  
