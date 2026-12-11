@@ -1,22 +1,47 @@
 # PingHaz:  Signal-Based vs. Asymmetric-Fence Memory Reclamation
 ### Team: Akanksha Akkihal (aakkihal), Lilly Yang (qingqiny)
 
+#### Final Project Report
 ## Summary
 
-We are going to implement the Publish-on-Ping (POP)[1] technique inside Meta's Folly library as an alternative to its current memory reclamation, which is based on asymmetric fences. We will compare the performance of textbook hazard pointers, Folly's hazard pointers, our POP implementation, and epoch-based reclamation on lock-free data structures such as lock-free lists and Folly's `ConcurrentHashMap`, under both read-heavy and update-heavy workloads.
+Our project focuses on implementing a Publish-on-Ping-based hazard pointer to compare with the asymmetric fence-based hazard pointer in Meta's Folly (Facebook Open-Source Library). In our test harness, we implemented distinct safe memory reclamation algorithms (SMRs) including a Folly-style asymmetric fence hazard pointer, regular hazard pointers, epoch-based reclamation (EBR) and a "leaky" version that never frees memory. We then implemented the POP-based hazard pointer, largely inspired by the POP research paper proposed by Singh and Brown. We also integrated POP into Folly's hazard pointer library, introducing a flag that allows replacing the membarrier-based heavy fence in its reclamation path with POP's signal-based pings. To test correctness and benchmark performance, we built lock-free sorted linked lists and ran the experiments on the NCSA Delta Machines (128 cores). The paper compares the distinct algorithms for memory reclamation, discussing the strengths and trade-offs of each on different workloads.
 
 ## Background
+### Problem
+#### Overview on Hazard Pointers
+Lock-free data structures let many threads read and update shared data without locks, which is why they scale on multi-core machines. In languages without garbage collection (C, C++, Rust), they need a safe memory reclamation (SMR) scheme. When a writer removes a node, it cannot free it immediately, because another thread may still be reading it.
+Hazard pointers (HP) fix this by having readers announce each node before using it.
 
-Lock-free data structures let many threads share data without locks, but in languages without garbage collection they need a safe way to free memory. A removed node can't be freed right away, because another thread might still be reading it.
+```text
+protect(src):
+    do:
+        p = src.load()
+        my_hazard_slot = p          // announce
+        MFENCE                      // make it visible before re-checking
+    while p != src.load()           // still reachable?
+    return p
+```
+When a writer removes a node, it doesn’t free it right away. It puts the node on a retired list and later frees only the nodes that no thread has in its hazard slot. This makes HP robust, since a stuck thread can only hold onto a few nodes. The downside is that readers need a fence for every node they visit, which gets expensive when most operations are reads. Epoch-based reclamation (EBR) is much cheaper for readers, but if even one thread gets stuck, no memory can be freed, so memory use can keep growing.
 
-**Hazard pointers (HP)** solve this by having readers announce each node before using it, so writers only free nodes no one has announced. This is safe even if a thread gets stuck, but readers pay for a memory fence on every node they visit. **Epoch-based reclamation (EBR)** is faster for readers, but one stuck thread can stop all memory from being freed.
+Two newer designs keep Hazard Pointer’s safety but remove the fence from the read path:
+Folly’s hazard pointers (from Meta, used in production code like `ConcurrentHashMap` use asymmetric fences. Readers only use a cheap compiler barrier. Before scanning hazard slots, the reclaimer calls Linux `membarrier()`, which forces every thread in the process to execute a memory barrier. Publish-on-Ping (POP) [1] has readers keep their reservations private, with no fences at all. When a reclaimer wants to scan, it sends a POSIX signal to every thread, and each thread’s signal handler publishes its reservations.
 
-Two newer designs keep HP's safety without the per-read fence:
+#### Epoch-based reclamation (Test Harness)
+The executions are divided into increasing timestamps called epochs. Per operation, the readers announce the current epoch they are executing in and the reclaimers can free the nodes retired in or before an epoch once every thread has completed their execution in it and has transitioned into a more recent epoch. There is a two-epoch gap when freeing in entry in our code so that all the readers that could have seen the node would have either exited or reannounced at a newer epoch. A fence is used per operation and not per node. 
 
-- **Folly's hazard pointers** (Meta) move the fence to the reclaimer, which calls Linux `membarrier()` before scanning.
-- **Publish-on-Ping (POP)** [1] keeps readers' reservations private, and the reclaimer uses signals to ask threads to publish them.
+#### Leaky reclamation (Test Harness)
+The leaky scheme is designed to only add nodes to the retire list without ever freeing them, so memory grows without bound. It's used as a worst case baseline to compare other schemes against.
 
-We will implement POP in Folly and compare the two approaches.
+## Key Data Structures
+For collecting metrics in our test harness, we built we built a lock-free hash set of integers where each bucket contains its own Harris-Michael list. The supported operations include search, insert, and delete. To implement thread safety when multiple threads are reading and modifying the list, we use the compare-and-swap (CAS) atomic CPU instruction. The main functions for the list operations are as follows:
+- `insert` first selects the bucket head using `bucket(key)` and then calls `find`, which traverses that list searching for a key. If found found, `insert` returns false. If `find` reaches a larger key or the end of the list, the key is not present. If another thread changes the link to the current node during the traversal, `find` restarts from the head. Else if the current node is marked but not yet unlinked,`find` attempts a single CAS to unlink it. On success, it retires the node and continues the traversal; on failure, it restarts from the head. Once the position is found, `insert` points the new node at the current node and uses a CAS to link it in. If this CAS succeeds, `insert` returns true; otherwise, it calls `find` again.
+- `remove` also starts with selecting the bucket head using `bucket(key)` and then calls `find` to check if the key exists. If the key is not found, `remove` returns false. Otherwise, it uses a CAS to logically delete the node by marking the current node's next pointer. If CAS succeeds, it uses another CAS to unlink the current node from the list, retiring the node if the operation succeeds. Else, it calls `find()` to try again to help with unlinking the marked node and retiring it. `remove` returns true only if the marking succeeded.
+
+## Approach
+Our implementation has two parts. First, we built a standalone benchmark harness where all memory reclamation schemes use the same interface and run on the same lock-free data structures and workloads. This lets us compare the schemes fairly under the same workload and environment. Second, we integrated Publish-on-Ping (POP) into Meta's Folly OpenSource library by adding a flag to turn on POP to instead of the existing asymmetric fence. This shows how POP works inside a real, production hazard pointer implementation.
+
+### Technologies Used
+We wrote everything in C++17. The implementation uses C++ atomics (\texttt{std::atomic}, \texttt{std::atomic\_thread\_fence}, and \texttt{std::atomic\_signal\_fence}), POSIX threads and signals (\texttt{pthread\_kill} and \texttt{sigaction}), and the Linux \texttt{membarrier(MEMBARRIER\_CMD\_PRIVATE\_EXPEDITED)} system call. We developed and tested the code on Linux x86-64 machines and used AddressSanitizer to catch use-after-free errors. All performance results were collected on NCSA Delta CPU nodes, using 1 to 128 threads.
 
 ## The Challenge
 
